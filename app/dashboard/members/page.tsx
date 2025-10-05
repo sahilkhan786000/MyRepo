@@ -652,6 +652,12 @@ export default function MembersPage() {
           ? trainers.find((t) => t.id === newMember.personal_trainer_id)
               ?.first_name
           : null,
+
+        pt_total_amount: includePersonalTrainer ? ptDetails.total_pt_amount : null,  
+  pt_amount_paid: includePersonalTrainer ? ptDetails.amount_paid : null,  
+  pt_balance_amount: includePersonalTrainer ? ptDetails.balance_amount : null,  
+  pt_start_date: includePersonalTrainer ? ptDetails.pt_start_date : null,  
+  pt_end_date: includePersonalTrainer ? ptDetails.pt_end_date : null,    
         govt_id_type: newMember.govt_id_type || null,
         govt_id_num: newMember.govt_id_num || null,
         govt_id_attachment: null,
@@ -696,56 +702,58 @@ export default function MembersPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Failed to add member");
 
-      // If personal trainer is included, create the personal trainer record
-      if (includePersonalTrainer) {
-        try {
-          const selectedTrainer = trainers.find(
-            (t) => t.id === newMember.personal_trainer_id
-          );
 
-          const ptFormData = new FormData();
-          ptFormData.append(
-            "trainer",
-            JSON.stringify({
-              trainerName: selectedTrainer
-                ? `${selectedTrainer.first_name}${
-                    selectedTrainer.last_name
-                      ? ` ${selectedTrainer.last_name}`
-                      : ""
-                  }`
-                : "Unknown Trainer",
-              totalPTAmount: ptDetails.total_pt_amount,
-              amountPaid: ptDetails.amount_paid,
-              balanceAmount: ptDetails.balance_amount,
-              ptStartDate: ptDetails.pt_start_date,
-              ptEndDate: ptDetails.pt_end_date,
-            })
-          );
+// Commenting out personal trainer record creation for now since it's integrated above in member creation 
+      // // If personal trainer is included, create the personal trainer record
+      // if (includePersonalTrainer) {
+      //   try {
+      //     const selectedTrainer = trainers.find(
+      //       (t) => t.id === newMember.personal_trainer_id
+      //     );
 
-          const ptResponse = await fetch("/api/personal_trainers", {
-            method: "POST",
-            body: ptFormData,
-            headers: {
-              Authorization: `Bearer ${session.access_token}`,
-            },
-          });
+      //     const ptFormData = new FormData();
+      //     ptFormData.append(
+      //       "trainer",
+      //       JSON.stringify({
+      //         trainerName: selectedTrainer
+      //           ? `${selectedTrainer.first_name}${
+      //               selectedTrainer.last_name
+      //                 ? ` ${selectedTrainer.last_name}`
+      //                 : ""
+      //             }`
+      //           : "Unknown Trainer",
+      //         totalPTAmount: ptDetails.total_pt_amount,
+      //         amountPaid: ptDetails.amount_paid,
+      //         balanceAmount: ptDetails.balance_amount,
+      //         ptStartDate: ptDetails.pt_start_date,
+      //         ptEndDate: ptDetails.pt_end_date,
+      //       })
+      //     );
 
-          if (!ptResponse.ok) {
-            const ptError = await ptResponse.json();
-            console.error("Failed to create personal trainer:", ptError);
-            toast.warning(
-              "Member created but failed to create personal trainer record"
-            );
-          } else {
-            console.log("Personal trainer record created successfully");
-          }
-        } catch (ptError) {
-          console.error("Error creating personal trainer:", ptError);
-          toast.warning(
-            "Member created but failed to create personal trainer record"
-          );
-        }
-      }
+      //     const ptResponse = await fetch("/api/personal_trainers", {
+      //       method: "POST",
+      //       body: ptFormData,
+      //       headers: {
+      //         Authorization: `Bearer ${session.access_token}`,
+      //       },
+      //     });
+
+      //     if (!ptResponse.ok) {
+      //       const ptError = await ptResponse.json();
+      //       console.error("Failed to create personal trainer:", ptError);
+      //       toast.warning(
+      //         "Member created but failed to create personal trainer record"
+      //       );
+      //     } else {
+      //       console.log("Personal trainer record created successfully");
+      //     }
+      //   } catch (ptError) {
+      //     console.error("Error creating personal trainer:", ptError);
+      //     toast.warning(
+      //       "Member created but failed to create personal trainer record"
+      //     );
+      //   }
+      // }
 
       // Reset form
       setNewMember({

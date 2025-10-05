@@ -239,6 +239,40 @@ export async function POST(req: Request) {
         }
       }
 
+      // Handle personal trainer insertion if PT details are provided  
+      if (member.personal_trainer_opted && member.personal_trainer && insertedMember) {  
+        try {  
+          const ptData = {  
+            member_id: insertedMember.id,  
+            gym_id: user.id,  
+            trainer_id: personal_trainer_id, // Already resolved from lines 91-108  
+            trainer_name: member.personal_trainer_name || "Unknown Trainer",  
+            total_pt_amount: member.pt_total_amount || 0,  
+            amount_paid: member.pt_amount_paid || 0,  
+            balance_amount: member.pt_balance_amount || 0,  
+            pt_start_date: member.pt_start_date || new Date().toISOString().split('T')[0],  
+            pt_end_date: member.pt_end_date || null,  
+            govt_id_attachment: null, // File uploads handled separately  
+            owner_id: user.id,  
+            created_at: new Date().toISOString(),  
+          };  
+  
+          const { data: ptRecord, error: ptError } = await supabase  
+            .from("personal_trainers")  
+            .insert([ptData])  
+            .select();  
+  
+          if (ptError) {  
+            console.error("PT insert error:", ptError);  
+            // Log but don't fail member creation  
+          } else {  
+            console.log("Personal trainer record created:", ptRecord?.[0]);  
+          }  
+        } catch (ptInsertError) {  
+          console.error("Error during PT insertion:", ptInsertError);  
+        }  
+      }
+
       insertedMembers.push(insertedMember);
     }
 

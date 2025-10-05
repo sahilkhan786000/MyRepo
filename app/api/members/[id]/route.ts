@@ -48,16 +48,74 @@ export async function PUT(
       owner_id: user.id
     }
 
-    if (body.is_active == true) {
-      const { data, error: attendanceError } = await supabase
-        .from('attendance')
-        .insert(payload);
+    // if (body.is_active == true) {
+    //   const { data, error: attendanceError } = await supabase
+    //     .from('attendance')
+    //     .insert(payload);
 
-      if (attendanceError) {
-        console.error("Supabase attendance error:", attendanceError);
-        return NextResponse.json({ error: attendanceError.message }, { status: 400 });
-      }
-    }
+    //   if (attendanceError) {
+    //     console.error("Supabase attendance error:", attendanceError);
+    //     return NextResponse.json({ error: attendanceError.message }, { status: 400 });
+    //   }
+    // }
+
+
+    if (body.is_active == true) {  
+  // Get total check-ins count for this member  
+  const { count: totalCheckIns } = await supabase  
+    .from("attendance")  
+    .select("*", { count: "exact", head: true })  
+    .eq("member_id", params.id);  
+  
+  const { data, error: attendanceError } = await supabase  
+    .from('attendance')  
+    .insert({  
+      member_id: params.id,  
+      gym_id: user.id,  
+      check_in_datetime: new Date().toISOString(),  
+      total_check_ins: (totalCheckIns || 0) + 1,  
+      date: new Date().toISOString().split('T')[0],  
+      owner_id: user.id  
+    })  
+    .select()  
+    .single();  
+  
+  if (attendanceError) {  
+    console.error("Supabase attendance error:", attendanceError);  
+    return NextResponse.json({ error: attendanceError.message }, { status: 400 });  
+  }  
+  
+  
+  // Update or create streak record  
+  const checkInDate = new Date().toISOString().split('T')[0];  
+  const { data: existingStreak } = await supabase  
+    .from("streaks")  
+    .select("*")  
+    .eq("member_id", params.id)  
+    .eq("date", checkInDate)  
+    .single();  
+  
+  if (existingStreak) {  
+    await supabase  
+      .from("streaks")  
+      .update({  
+        total_check_ins: existingStreak.total_check_ins + 1,  
+        updated_at: new Date().toISOString(),  
+      })  
+      .eq("id", existingStreak.id);  
+  } else {  
+    await supabase  
+      .from("streaks")  
+      .insert({  
+        gym_id: user.id,  
+        member_id: params.id,  
+        date: checkInDate,  
+        present: true,  
+        total_check_ins: 1,  
+        owner_id: user.id,  
+      });  
+  }  
+}
 
     return NextResponse.json({ success: true });
   } catch (error) {
