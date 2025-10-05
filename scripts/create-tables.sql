@@ -57,6 +57,24 @@ CREATE TABLE trainers (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
 
+-- Create personal trainer table
+CREATE TABLE personal_trainers (  
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,  
+  member_id UUID REFERENCES members(id) ON DELETE CASCADE,  
+  gym_id UUID REFERENCES profiles(id) ON DELETE CASCADE,  
+  trainer_id UUID REFERENCES trainers(id) ON DELETE SET NULL,  
+  trainer_name TEXT NOT NULL,  
+  total_pt_amount DECIMAL(10,2) NOT NULL,  
+  amount_paid DECIMAL(10,2) NOT NULL,  
+  balance_amount DECIMAL(10,2) NOT NULL,  
+  pt_start_date DATE NOT NULL,  
+  pt_end_date DATE NOT NULL,  
+  govt_id_attachment TEXT,  
+  owner_id UUID NOT NULL,  
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,  
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL  
+);
+
 -- Create activities table
 CREATE TABLE activities (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -81,6 +99,8 @@ CREATE TABLE member_packages (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
 
+
+
 -- Create payments table
 CREATE TABLE payments (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -104,6 +124,8 @@ CREATE TABLE attendance (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
 
+
+
 -- Enable Row Level Security (RLS)
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE members ENABLE ROW LEVEL SECURITY;
@@ -113,7 +135,8 @@ ALTER TABLE activities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE member_packages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE attendance ENABLE ROW LEVEL SECURITY;
-
+ALTER TABLE personal_trainers ENABLE ROW LEVEL SECURITY;  
+  
 -- Create RLS policies
 CREATE POLICY "Users can view own profile" ON profiles FOR SELECT USING (auth.uid() = id);
 CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
@@ -132,6 +155,14 @@ CREATE POLICY "Users can manage own gym payments" ON payments FOR ALL USING (
 CREATE POLICY "Users can manage own gym attendance" ON attendance FOR ALL USING (
   EXISTS (SELECT 1 FROM members WHERE members.id = attendance.member_id AND members.gym_id = auth.uid())
 );
+
+
+CREATE POLICY "Users can manage own PT records" ON personal_trainers FOR ALL   
+USING (owner_id = auth.uid());  
+  
+CREATE INDEX idx_pt_member_id ON personal_trainers(member_id);  
+CREATE INDEX idx_pt_trainer_id ON personal_trainers(trainer_id);  
+CREATE INDEX idx_pt_gym_id ON personal_trainers(gym_id);
 
 -- Create function to automatically create profile on signup
 CREATE OR REPLACE FUNCTION public.handle_new_user()
